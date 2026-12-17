@@ -1,0 +1,90 @@
+game:
+  name: "Highland Coast"
+  engine: "Godot 4"
+  version: "2.0"
+  type: "Open World Driving Game"
+
+world:
+  size_km: 5
+  width: 5000
+  length: 5000
+  terrain:
+    type: "island"
+    generate_procedurally: true
+    mountains: true
+    valleys: true
+    hills: true
+    beaches: true
+    forests: true
+    cliffs: true
+
+environment:
+  village:
+    enabled: true
+    architecture: "Mountain Stone Village"
+    houses: 80
+    roads: true
+    churches: false
+    shops: true
+
+  city:
+    enabled: true
+    skyscrapers: true
+    hospital: true
+    hotel: true
+    harbor: true
+    lighthouse: true
+
+  vegetation:
+    forests: true
+    grass: true
+    pine_trees: true
+    palm_trees: true
+    rocks: true
+
+graphics:
+  rendering: "Forward+"
+  textures: "PBR"
+  shadows: true
+  reflections: true
+  ambient_occlusion: true
+  volumetric_fog: true
+  water_reflections: true
+  dynamic_lighting: true
+
+weather:
+  enabled: true
+  systems:
+    - sunny
+    - cloudy
+    - rain
+    - fog
+    - storm
+  dynamic_weather: true
+
+day_night:
+  enabled: true
+  realistic_sun: true
+  moon: true
+  stars: true
+  street_lights: true
+  automatic_cycle: true
+
+vehicles:
+  enabled: true
+  driving: true
+  third_person_camera: true
+  vehicle_physics: true
+  collisions: true
+
+performance:
+  target_fps: 60
+  minimum_fps: 30
+  graphics_presets:
+    - low
+    - medium
+    - high
+  lod: true
+  frustum_culling: true
+  chunk_loading: true
+  dynamic_resolution: true
