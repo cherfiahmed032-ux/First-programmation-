@@ -1,0 +1,85 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare project and Godot
+        run: |
+          unzip -q -o Highland_Coast_fixed.zip
+          mkdir -p ~/.config ~/.local/share/godot/export_templates
+          cp -r /root/.config/godot ~/.config/ || true
+          cp -r /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/ || true
+
+      - name: Create debug keystore
+        run: |
+          rm -f /root/debug.keystore
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+            -keypass android -keystore /root/debug.keystore \
+            -storepass android -dname "CN=Android Debug,O=Android,C=US" \
+            -validity 9999 -deststoretype pkcs12
+          ls -l /root/debug.keystore
+
+      - name: Configure Godot editor settings
+        run: |
+          SETTINGS=~/.config/godot/editor_settings-4.tres
+          [ -f "$SETTINGS" ] || printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$SETTINGS"
+          sed -i '/export\/android\/debug_keystore/d;/export\/android\/debug_keystore_user/d;/export\/android\/debug_keystore_pass/d' "$SETTINGS"
+          cat >> "$SETTINGS" <<'EOF'
+          export/android/debug_keystore = "/root/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Create export preset
+        working-directory: new_island_game
+        run: |
+          cat > export_presets.cfg <<'CFG'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          export_filter="all_resources"
+          export_path=""
+
+          [preset.0.options]
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          package/unique_name="com.example.highlandcoast"
+          package/name="Highland Coast"
+          package/signed=true
+          version/code=1
+          version/name="1.0"
+          screen/immersive_mode=true
+          CFG
+          sed -i 's|^\[display\]|[display]\nwindow/handheld/orientation=4|' project.godot
+
+      - name: Build APK
+        working-directory: new_island_game
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /root/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          godot --headless --import
+          godot --headless --verbose --export-debug "Android" ../HighlandCoast.apk
+          test -f ../HighlandCoast.apk
+          ls -l ../HighlandCoast.apk
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(find / -name apksigner -type f 2>/dev/null | head -n 1)
+          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --verbose HighlandCoast.apk; else echo "apksigner not found, skipping"; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HighlandCoast-APK
+          path: HighlandCoast.apk
